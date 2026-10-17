@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: arenathron
+    runtime: node
+    plan: free
+    region: frankfurt
+    buildCommand: npm ci && npm run export:web
+    startCommand: npm run host
+    healthCheckPath: /
+    envVars:
+      - key: NODE_VERSION
+        value: 24.8.0
+      - key: CI
+        value: "1"
+      - key: EXPO_PUBLIC_SUPABASE_URL
+        sync: false
+      - key: EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      - key: SUPABASE_SECRET_KEY
+        sync: false

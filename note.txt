@@ -1,0 +1,101 @@
+design link : https://www.figma.com/design/MHrhcBO2XxbAkwLLQ0s0dS/betting-game?node-id=0-1&p=f&t=ULoZunDDlMflpz4t-0
+
+Platform name is Arenathron - update the name on the design when implementing
+
+You are an expert React Native + Expo developer. Build a cross-platform (iOS + Android) multiplayer social gaming + betting platform called [GAME_NAME].
+
+## Tech Stack
+- React Native with Expo (managed workflow)
+- TypeScript (strict mode)
+- Expo Router for navigation
+- Supabase (PostgreSQL) for auth, wallet, user data
+- Socket.IO for real-time multiplayer gameplay
+- NativeWind (Tailwind) or Tamagui for UI
+- Zustand for complex state (game rooms, wallet balance)
+- React Query for server state
+- React Hook Form + Zod for validation
+- react-native-reanimated for animations
+
+## Architecture Principles
+- Use Platform.OS and Platform.select for small iOS/Android differences [citation:3][citation:11]
+- Use .ios.tsx and .android.tsx extensions for larger platform-specific components
+- Use SafeAreaProvider/SafeAreaView for all screens
+- Follow modular file structure (lowercase-hyphenated directories)
+- Use named exports, interfaces over types, avoid enums (prefer maps)
+- Implement dark mode via useColorScheme
+
+## Core Game Features
+
+### Launch Games: Ludo, Chess, Whot (Nigerian card game), Draft (checkers)
+### Player Modes: 2-player, 4-player, game-type filtering, play-for-fun vs betting mode
+
+### Betting System
+- In-app currency purchased with real money
+- Wager on matches
+- Spectators can bet on which player wins
+
+### Bot Auto-Play (Critical Feature)
+- If a player delays past time limit, bot takes over
+- Bot skill: random between level 1-3 for standard users
+- Bot skill: random between level 1-5 for higher tier users
+- Bot moves should be randomized to prevent pattern exploitation
+
+### Leaderboard System (Two Categories)
+- Global leaderboard: combined performance across all games
+- Per-game leaderboards: separate ranking per game type
+- Incentive distribution: X% of platform fees distributed as follows:
+  - 50% of X to weekly global leaderboard top players
+  - 50% of X distributed equally among per-game leaderboard top players
+
+### Live Gameplay Features
+- Board + player avatars
+- Emoji gift bar (reactions during match)
+- Tip button (send tips to players)
+- In-game hints/tips system
+- Spectator view for non-players
+
+## Screens to Build
+1. Splash/Onboarding
+2. Age Verification (legal gambling age confirmation)
+3. Responsible Gaming (spending limits, self-exclusion, session reminders, support links)
+4. Home Lobby (game selection)
+5. Match Setup (2/4 players, bet amount, fun vs funds)
+6. Live Gameplay (board, avatars, emoji bar, tip button)
+7. Spectator/Betting View
+8. Wallet (buy funds, balance, withdraw, transaction history)
+9. Profile/Stats
+10. Leaderboard (Global + Per-Game tabs)
+11. Win/Loss Result with rewards
+
+## Visual Direction
+- Bright, saturated colors; playful rounded shapes
+- Game-show energy; friendly and social
+- Thumb-friendly mobile layout
+- Clear hierarchy for betting amounts and player turns
+
+## Development Sequence (Strict Order)
+1. Database schema (Supabase migrations + RLS)
+2. Services layer (Supabase + Socket.IO wrappers)
+3. Custom hooks (React Query useQuery/useMutation)
+4. Components + forms (Zod validation)
+5. Pages/screens (connect everything)
+
+## Real-Time Multiplayer Requirements
+- WebSocket-based game rooms via Socket.IO
+- Server-authoritative game state (prevent client-side cheating)
+- Delta updates (send only changes, not full state)
+- Handle disconnections with bot takeover
+- Reconnection logic with state sync
+
+## Critical Compliance Features
+- Age verification gate before any real-money feature
+- Responsible gaming tools (limits, exclusion, reminders)
+- Geo-restriction capability (only licensed regions)
+
+## Code Quality
+- Early returns, avoid nested conditionals
+- useMemo/useCallback for performance
+- Secure storage for tokens (react-native-encrypted-storage)
+- Error boundaries + Sentry logging
+
+Start by creating the project structure, then implement database schema, then services, then screens. Ask me before making architectural decisions that aren't specified here.
