@@ -2,9 +2,7 @@
 
 Your Mac does not stay on. The site and the tables run on Render. Your teammate only uses the phone.
 
-The site is not live until you sign in to Render once. The login page is open. GitHub is already tied to that Render account for deploys, and it cannot be used to sign in. Use email or Google.
-
-After that sign-in, the public link is the only thing you send.
+The link is https://arenathron.onrender.com
 
 ## What you send them
 
