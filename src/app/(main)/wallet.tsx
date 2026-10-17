@@ -23,15 +23,15 @@ export default function WalletScreen() {
   const packages = useCoinPackages();
   const limits = useLimits();
   const transactions = useTransactions();
-  const [selectedPc, setSelectedPc] = useState(500);
-  const [withdrawPc, setWithdrawPc] = useState("200");
+  const [selectedPc, setSelectedPc] = useState<number | null>(null);
+  const [withdrawPc, setWithdrawPc] = useState("");
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const { fontSize } = useResponsive();
   const balance = wallet.data?.balancePc ?? 0;
-  const selected = packages.data?.find((item) => item.pc === selectedPc) ?? { pc: 500, ngn: 5000 };
+  const selected = packages.data?.find((item) => item.pc === selectedPc) ?? packages.data?.[0];
   const deposited = wallet.data?.depositedTodayPc ?? 0;
-  const dailyLimit = wallet.data?.dailyDepositLimitPc ?? 1000;
+  const dailyLimit = wallet.data?.dailyDepositLimitPc ?? 0;
   const remaining = Math.max(0, dailyLimit - deposited);
   const eyebrow = FUN_MODE_ONLY
     ? "Play coins"
@@ -50,12 +50,12 @@ export default function WalletScreen() {
       setNotice("Funds play is paused until your self-exclusion ends. Withdrawals stay available.");
       return;
     }
+    if (!selected?.id) {
+      setNotice("No coin package is listed.");
+      return;
+    }
     setBusy(true);
     try {
-      if (!selected.id) {
-        setNotice("Coin packages are still loading.");
-        return;
-      }
       const moved = await payments.purchase_coins(selected.id);
       setNotice(moved.staging ? `Test mode — ${formatPc(selected.pc)} added. No payment was taken.` : `Added ${formatPc(selected.pc)}.`);
       await queryClient.invalidateQueries({ queryKey: ["wallet"] });
@@ -114,6 +114,10 @@ export default function WalletScreen() {
             <Text className="font-body text-[11px] text-paper">In play: {wallet.data?.inPlayPc ?? 0} PC</Text>
           </View>
         </View>
+        <Pressable onPress={() => router.push("/referral")} className="rounded-2xl bg-card px-4 py-4 dark:bg-card-deep">
+          <Text className="font-bold text-[14px] text-paper">Your referral code</Text>
+          <Text className="font-body text-[12px] text-mist">You earn 0.5% of a referred friend's winnings, paid as play coins.</Text>
+        </Pressable>
         {FUN_MODE_ONLY ? (
           <View className="rounded-3xl bg-lime px-4 py-4">
             <Text className="font-display-extra text-[18px] text-lime-ink">Play coins only</Text>
@@ -129,9 +133,12 @@ export default function WalletScreen() {
           {FEATURE_REAL_MONEY ? null : (
             <Text className="font-bold text-[12px] text-gold">Test mode — no real payment.</Text>
           )}
+          {(packages.data ?? []).length === 0 ? (
+            <Text className="font-body text-[12px] text-mist">No coin packages are listed.</Text>
+          ) : null}
           <View className="flex-row flex-wrap gap-2">
-            {(packages.data ?? [{ pc: 100, ngn: 1000 }, { pc: 250, ngn: 2500 }, { pc: 500, ngn: 5000 }]).map((item) => {
-              const active = item.pc === selected.pc;
+            {(packages.data ?? []).map((item) => {
+              const active = item.pc === selected?.pc;
               return (
                 <Pressable
                   key={item.pc}
@@ -146,17 +153,21 @@ export default function WalletScreen() {
               );
             })}
           </View>
-          <Text className="font-body text-[11px] text-mist">
-            {wallet.data?.cardLabel ?? "No card on file"} · Total {formatNaira(selected.ngn)} · No purchase fee
-          </Text>
+          {selected ? (
+            <Text className="font-body text-[11px] text-mist">
+              {wallet.data?.cardLabel ?? "No card on file"} · Total {formatNaira(selected.ngn)} · No purchase fee
+            </Text>
+          ) : null}
           <PrimaryButton
-            label={busy ? "Working" : ageConfirmed ? `Confirm ${formatNaira(selected.ngn)} purchase` : "Verify age to buy funds"}
+            label={busy ? "Working" : !selected ? "No package listed" : ageConfirmed ? `Confirm ${formatNaira(selected.ngn)} purchase` : "Verify age to buy funds"}
             onPress={buy}
-            disabled={busy}
+            disabled={busy || !selected}
           />
-          <Text className="font-body text-[10px] text-mist">
-            Today: {deposited.toLocaleString("en-NG")} / {dailyLimit.toLocaleString("en-NG")} PC deposited · {remaining.toLocaleString("en-NG")} PC remaining. Resets at midnight WAT.
-          </Text>
+          {wallet.data ? (
+            <Text className="font-body text-[10px] text-mist">
+              Today: {deposited.toLocaleString("en-NG")} / {dailyLimit.toLocaleString("en-NG")} PC deposited · {remaining.toLocaleString("en-NG")} PC remaining. Resets at midnight WAT.
+            </Text>
+          ) : null}
         </View>
         )}
         {notice ? <Text className="font-body text-[12px] text-gold">{notice}</Text> : null}
@@ -189,7 +200,12 @@ export default function WalletScreen() {
             <Text className="font-body text-[12px] text-mist">No wallet activity yet.</Text>
           ) : (
             (transactions.data ?? []).map((item) => (
-            <View key={item.id} className={`flex-row items-center gap-2.5 ${item.kind === "notice" ? "min-h-[43px] py-1" : "h-[43px]"}`}>
+            <Pressable
+              key={item.id}
+              disabled={item.kind !== "referral_credit"}
+              onPress={() => router.push("/referral")}
+              className={`flex-row items-center gap-2.5 ${item.kind === "notice" ? "min-h-[43px] py-1" : "h-[43px]"}`}
+            >
               <View className="h-[34px] w-[34px] items-center justify-center rounded-[11px] bg-field dark:bg-field-deep">
                 {item.direction === "credit" ? (
                   <Plus color="#b3f36b" size={17} />
@@ -207,7 +223,7 @@ export default function WalletScreen() {
                   {item.amountPc.toLocaleString("en-NG")} PC
                 </Text>
               )}
-            </View>
+            </Pressable>
             ))
           )}
         </View>

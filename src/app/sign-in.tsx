@@ -1,6 +1,6 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Redirect, router, useLocalSearchParams } from "expo-router";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { Pressable, Text, TextInput, View } from "react-native";
 
@@ -12,6 +12,7 @@ import { useAuth } from "@/providers/auth-provider";
 import { signInSchema, type SignInValues } from "@/schemas/forms";
 import { fetchAgeStatus } from "@/services/account";
 import { signInWithEmail, signUpWithEmail } from "@/services/auth";
+import { applyReferralCode } from "@/services/referrals";
 import { useSessionStore } from "@/stores/session-store";
 
 export default function SignInScreen() {
@@ -19,6 +20,8 @@ export default function SignInScreen() {
   const intent = params.intent === "funds" ? "funds" : "fun";
   const { configured, ready, session } = useAuth();
   const setPlayMode = useSessionStore((state) => state.setPlayMode);
+  const pendingReferralCode = useSessionStore((state) => state.pendingReferralCode);
+  const setPendingReferralCode = useSessionStore((state) => state.setPendingReferralCode);
   const [notice, setNotice] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const { control, handleSubmit, watch, setValue, formState } = useForm<SignInValues>({
@@ -28,10 +31,17 @@ export default function SignInScreen() {
       displayName: "",
       email: "",
       password: "",
+      referralCode: pendingReferralCode ?? "",
     },
   });
   const mode = watch("mode");
   const age = useAgeStatus();
+
+  useEffect(() => {
+    if (!pendingReferralCode) return;
+    setValue("mode", "sign-up");
+    setValue("referralCode", pendingReferralCode);
+  }, [pendingReferralCode, setValue]);
 
   if (ready && session) {
     if (intent === "fun") {
@@ -60,9 +70,26 @@ export default function SignInScreen() {
       if (values.mode === "sign-up") {
         const result = await signUpWithEmail(values);
         if (!result.session) {
-          setNotice("Check your email to confirm the account, then sign in.");
+          setNotice(
+            values.referralCode.trim()
+              ? "Check your email to confirm the account, then sign in. The referral code was not applied yet."
+              : "Check your email to confirm the account, then sign in.",
+          );
           setValue("mode", "sign-in");
           return;
+        }
+        if (values.referralCode.trim()) {
+          try {
+            await applyReferralCode(result.session.user.id, values.referralCode);
+            setPendingReferralCode(null);
+          } catch (error) {
+            setPendingReferralCode(null);
+            setNotice(
+              `${error instanceof Error ? error.message : "That referral code was not applied."} Your account was created.`,
+            );
+            setValue("mode", "sign-in");
+            return;
+          }
         }
         await continueAfterAuth(result.session.user.id);
         return;
@@ -150,6 +177,26 @@ export default function SignInScreen() {
           )}
         />
       </Field>
+      {mode === "sign-up" ? (
+        <Field label="Referral code" error={formState.errors.referralCode?.message}>
+          <Controller
+            control={control}
+            name="referralCode"
+            render={({ field: { onChange, onBlur, value } }) => (
+              <TextInput
+                value={value}
+                onChangeText={(next) => onChange(next.toUpperCase())}
+                onBlur={onBlur}
+                placeholder="Optional"
+                placeholderTextColor="#beb3d4"
+                autoCapitalize="characters"
+                autoCorrect={false}
+                className="h-[52px] rounded-2xl bg-field px-3.5 font-semibold text-[14px] text-paper dark:bg-field-deep"
+              />
+            )}
+          />
+        </Field>
+      ) : null}
       <Field label="Password" error={formState.errors.password?.message}>
         <Controller
           control={control}

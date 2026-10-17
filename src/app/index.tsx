@@ -7,12 +7,20 @@ import { AppImage, images } from "@/components/app-image";
 import { ArenathronMark } from "@/components/arenathron-mark";
 import { PrimaryButton, SecondaryButton } from "@/components/buttons";
 import { useAppLayout } from "@/lib/layout";
+import { useLivePresence } from "@/hooks/use-catalog";
 import { useAuth } from "@/providers/auth-provider";
 import { useSessionStore } from "@/stores/session-store";
 
 export default function WelcomeScreen() {
   const setPlayMode = useSessionStore((state) => state.setPlayMode);
   const { session } = useAuth();
+  const presence = useLivePresence();
+  const playing = presence.data?.playing ?? 0;
+  const playingLabel = !presence.isFetched
+    ? "Checking who is playing"
+    : presence.data?.readable === false
+      ? "Live counts are unavailable"
+      : `${playing.toLocaleString("en-NG")} ${playing === 1 ? "person" : "people"} playing now`;
   const { gutter, heroHeight, fontSize, space } = useAppLayout();
 
   const enter = (intent: "fun" | "funds") => {
@@ -59,7 +67,7 @@ export default function WelcomeScreen() {
           <AppImage source={images.gameNight} className="h-full w-full" alt="Game night" />
           <View className="absolute bottom-4 left-4 flex-row items-center gap-1.5 rounded-full bg-ink px-3 py-2">
             <View className="h-[7px] w-[7px] rounded-full bg-lime" />
-            <Text className="font-bold text-[11px] text-paper">1,248 people playing now</Text>
+            <Text className="font-bold text-[11px] text-paper">{playingLabel}</Text>
           </View>
         </View>
         <View className="gap-2.5">

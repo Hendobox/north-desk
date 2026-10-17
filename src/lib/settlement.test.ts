@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 
 import { STAKE_CHOICES } from "../games/queue/protocol.ts";
-import { settleFundsTable, type FundsSeat } from "./settlement.ts";
+import { settleFundsTable, splitPlatformFee, type FundsSeat } from "./settlement.ts";
 
 const A = "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa";
 const B = "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb";
@@ -39,14 +39,15 @@ test("a disconnected winner collects half of each player who stayed and all of a
 
 test("a disconnected loser loses the full stake and the connected winner takes the pot", () => {
   const settled = settleFundsTable(100, [seat(A, "loss", false), seat(B, "win", true)]);
-  assert.equal(settled.feePc, 10);
-  assert.equal(settled.payoutPc, 190);
+  assert.equal(settled.livePc, 100);
+  assert.equal(settled.feePc, 5);
+  assert.equal(settled.payoutPc, 195);
   assert.equal(settled.retainedPc, 0);
   assert.equal(settled.savedPc, 0);
   const byId = new Map(settled.lines.map((line) => [line.userId, line]));
   assert.equal(byId.get(A)?.lostPc, 100);
   assert.equal(byId.get(A)?.notice, "You disconnected. Your bot lost. Full stake lost.");
-  assert.equal(byId.get(B)?.notice, "You won 190 PC after fee.");
+  assert.equal(byId.get(B)?.notice, "You won 195 PC after fee.");
 });
 
 test("an odd stake saves the floored half and leaves the extra coin live", () => {
@@ -54,8 +55,8 @@ test("an odd stake saves the floored half and leaves the extra coin live", () =>
   const byId = new Map(settled.lines.map((line) => [line.userId, line]));
   assert.equal(byId.get(B)?.returnedPc, 12);
   assert.equal(settled.livePc, 13);
-  assert.equal(settled.feePc, 1);
-  assert.equal(settled.payoutPc, 37);
+  assert.equal(settled.feePc, 0);
+  assert.equal(settled.payoutPc, 38);
   assert.equal(settled.retainedPc, 0);
 });
 
@@ -65,6 +66,10 @@ test("a draw returns every stake", () => {
   assert.equal(settled.payoutPc, 0);
   assert.equal(settled.savedPc, 200);
   assert.ok(settled.lines.every((line) => line.returnedPc === 100));
+});
+
+test("a collected amount of 190 floors the referral share to 0", () => {
+  assert.deepEqual(splitPlatformFee(190), { feePc: 9, referralPc: 0, incentivePc: 1, platformNetPc: 8 });
 });
 
 test("the queue uses ten stake tiers", () => {

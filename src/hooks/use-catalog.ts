@@ -3,6 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { GameId } from "@/lib/games";
 import { useAuth } from "@/providers/auth-provider";
 import { fetchAgeStatus } from "@/services/account";
+import { fetchLivePresence } from "@/services/presence";
 import {
   fetchAccountDisconnectNotice,
   fetchAccountGameStats,
@@ -75,6 +76,10 @@ export function useAgeStatus() {
     queryFn: () => fetchAgeStatus(userId as string),
     enabled: Boolean(userId),
   });
+}
+
+export function useLivePresence() {
+  return useQuery({ queryKey: ["live-presence"], queryFn: fetchLivePresence, refetchInterval: 15_000 });
 }
 
 export function useCoinPackages() {

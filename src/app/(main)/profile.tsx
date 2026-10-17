@@ -78,7 +78,7 @@ export default function ProfileScreen() {
         </Pressable>
         <View className="gap-3">
           <SettingsRow icon={ShieldCheck} label="Responsible gaming & limits" onPress={() => router.push("/responsible-gaming")} />
-          <SettingsRow icon={Users} label="Friends & invitations" />
+          <SettingsRow icon={Users} label="Your referral code" onPress={() => router.push("/referral")} />
           <SettingsRow icon={Settings} label="Account, privacy & eligibility" onPress={() => router.push("/age-verification")} />
           <SettingsRow
             icon={UserRound}

@@ -237,7 +237,7 @@ function WatchChrome({
       {children}
       <View className="min-h-[62px] justify-center rounded-2xl bg-lime px-4 py-3">
         <Text className="font-display text-[22px] text-lime-ink" numberOfLines={2}>
-          {clock ?? notice || headline}
+          {clock ?? (notice || headline)}
         </Text>
         <Text className="font-body text-[12px] text-lime-ink">{clock ? notice || headline : ""}</Text>
       </View>

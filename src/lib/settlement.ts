@@ -38,7 +38,7 @@ export interface FundsSettlement {
 /**
  * Server-side funds payout. The client never supplies these amounts.
  *
- * A player who finished the match and wins takes the whole pot minus 5%.
+ * A player who finished the match and wins is paid every opponent stake, minus 5% of that opponent money, plus their own stake.
  * A player who was still disconnected at the end and wins collects only the live
  * half of each opponent who finished, plus the full stake of each opponent who
  * was also disconnected. Their own stake is added back into that payout. The fee
@@ -69,8 +69,9 @@ function refundAll(stakePc: number, poolPc: number, seats: readonly FundsSeat[],
 }
 
 function connectedWin(stakePc: number, poolPc: number, seats: readonly FundsSeat[], winnerId: string): FundsSettlement {
-  const feePc = feeOn(poolPc);
-  const payoutPc = poolPc - feePc;
+  const collectedPc = poolPc - stakePc;
+  const feePc = feeOn(collectedPc);
+  const payoutPc = collectedPc - feePc + stakePc;
   const lines = seats.map((seat) => {
     if (seat.userId === winnerId) {
       return line(seat, {
@@ -98,7 +99,7 @@ function connectedWin(stakePc: number, poolPc: number, seats: readonly FundsSeat
       notice: "You lost. Your stake stays in the pot.",
     });
   });
-  return pack(poolPc, poolPc, feePc, payoutPc, 0, lines);
+  return pack(poolPc, collectedPc, feePc, payoutPc, 0, lines);
 }
 
 function disconnectedWin(stakePc: number, poolPc: number, seats: readonly FundsSeat[], winnerId: string): FundsSettlement {
@@ -153,7 +154,24 @@ function disconnectedWin(stakePc: number, poolPc: number, seats: readonly FundsS
 }
 
 function feeOn(amount: number): number {
-  return Math.round(amount * 0.05);
+  return Math.floor(amount * 0.05);
+}
+
+/**
+ * Split the 5% fee on the winner's collected amount (opponent money only).
+ * Referral and incentive shares floor. Any remainder stays in the platform net.
+ * A small collected amount can floor the referral share to 0. That is expected.
+ */
+export function splitPlatformFee(collectedPc: number): {
+  feePc: number;
+  referralPc: number;
+  incentivePc: number;
+  platformNetPc: number;
+} {
+  const feePc = Math.floor(collectedPc * 0.05);
+  const referralPc = Math.floor(collectedPc * 0.005);
+  const incentivePc = Math.floor(collectedPc * 0.01);
+  return { feePc, referralPc, incentivePc, platformNetPc: feePc - referralPc - incentivePc };
 }
 
 function line(

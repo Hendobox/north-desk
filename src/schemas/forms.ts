@@ -9,6 +9,7 @@ export const signInSchema = z
     displayName: z.string(),
     email: z.string().trim().email("Enter a valid email"),
     password: z.string().min(8, "Use at least 8 characters"),
+    referralCode: z.string().optional().default(""),
   })
   .superRefine((value, ctx) => {
     if (value.mode === "sign-up" && value.displayName.trim().length < 2) {

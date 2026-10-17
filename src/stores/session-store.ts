@@ -12,6 +12,7 @@ interface SessionState {
   matchDraft: MatchDraft;
   fundsMatch: FundsPlay | null;
   seenDisconnectWarning: string | null;
+  pendingReferralCode: string | null;
   setPlayMode: (mode: PlayMode) => void;
   confirmAge: (age: AgeConfirmation) => void;
   saveLimits: (limits: ResponsibleLimits) => void;
@@ -19,6 +20,7 @@ interface SessionState {
   saveFundsMatch: (match: FundsPlay) => void;
   clearFundsMatch: () => void;
   acknowledgeDisconnectWarning: (warning: string) => void;
+  setPendingReferralCode: (code: string | null) => void;
   setGame: (gameId: GameId) => void;
 }
 
@@ -46,6 +48,7 @@ export const useSessionStore = create<SessionState>((set) => ({
   },
   fundsMatch: null,
   seenDisconnectWarning: null,
+  pendingReferralCode: null,
   setPlayMode: (playMode) => set({ playMode }),
   confirmAge: (age) => set({ age, ageConfirmed: true, playMode: "funds" }),
   saveLimits: (limits) => set({ limits }),
@@ -54,6 +57,7 @@ export const useSessionStore = create<SessionState>((set) => ({
   saveFundsMatch: (fundsMatch) => set({ fundsMatch }),
   clearFundsMatch: () => set({ fundsMatch: null }),
   acknowledgeDisconnectWarning: (seenDisconnectWarning) => set({ seenDisconnectWarning }),
+  setPendingReferralCode: (pendingReferralCode) => set({ pendingReferralCode }),
   setGame: (gameId) =>
     set((state) => ({
       matchDraft: {

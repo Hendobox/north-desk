@@ -12,7 +12,8 @@ import { ModeSwitch } from "@/components/mode-switch";
 import { SafetyLink } from "@/components/safety-link";
 import { Screen } from "@/components/screen";
 import { formatPc, GAMES, type GameId, type PlayMode } from "@/lib/games";
-import { useProfile, useWallet } from "@/hooks/use-catalog";
+import { useLivePresence, useProfile, useWallet } from "@/hooks/use-catalog";
+import { presenceLine } from "@/services/presence";
 import { useAuth } from "@/providers/auth-provider";
 import { useSessionStore } from "@/stores/session-store";
 
@@ -29,6 +30,7 @@ export default function LobbyScreen() {
   const setPlayMode = useSessionStore((state) => state.setPlayMode);
   const profile = useProfile();
   const wallet = useWallet();
+  const presence = useLivePresence();
   const [inviteNote, setInviteNote] = useState<string | null>(null);
   const firstName = profile.data?.displayName.split(" ")[0];
   const fundsLabel = profile.data?.verified ? "Verified ✓" : profile.data?.ageConfirmed ? "Age confirmed" : "Fun play";
@@ -104,7 +106,11 @@ export default function LobbyScreen() {
         </Pressable>
         <View className="flex-row items-center gap-2">
           <View className="h-[7px] w-[7px] rounded-full bg-lime" />
-          <Text className="font-body text-[12px] text-mist">Tobi, Zuri + 6 friends are online</Text>
+          <Text className="font-body text-[12px] text-mist">
+            {!presence.isFetched
+              ? "Checking live tables"
+              : presenceLine(presence.data?.names ?? [], presence.data?.readable ?? false)}
+          </Text>
           <Pressable onPress={() => setInviteNote("Invites stay on this device for now.")}>
             <Text className="font-bold text-[12px] text-lime">Invite +</Text>
           </Pressable>
@@ -117,6 +123,8 @@ export default function LobbyScreen() {
 
 function GameCard({ gameId }: { gameId: GameId }) {
   const game = GAMES[gameId];
+  const presence = useLivePresence();
+  const online = presence.data?.byGame[gameId] ?? 0;
   return (
     <Pressable
       accessibilityRole="button"
@@ -133,7 +141,7 @@ function GameCard({ gameId }: { gameId: GameId }) {
           <ArrowUpRight color="#fcfaff" size={16} />
         </View>
         <Text className="font-body text-[11px] text-mist" numberOfLines={2}>
-          {game.playersLabel} · {game.online} online
+          {game.playersLabel} · {!presence.isFetched ? "…" : presence.data?.readable === false ? "—" : online} online
         </Text>
       </View>
     </Pressable>

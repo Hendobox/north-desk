@@ -1,4 +1,3 @@
-import { COIN_PACKAGES } from "@/lib/coins";
 import { supabase } from "@/services/supabase";
 import type { GameId } from "@/lib/games";
 import {
@@ -36,9 +35,9 @@ export async function fetchAccountLimits(userId: string) {
 }
 
 export async function fetchCoinPackages() {
-  if (!supabase) return COIN_PACKAGES;
+  if (!supabase) return [];
   const { data, error } = await supabase.from("coin_packages").select("id, pc, ngn").eq("active", true).order("sort_order");
-  if (error || !data?.length) return COIN_PACKAGES;
+  if (error || !data) return [];
   return data as { id: string; pc: number; ngn: number }[];
 }
 

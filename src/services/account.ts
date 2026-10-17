@@ -56,7 +56,7 @@ export interface AgeStatus {
   excludedUntil: string | null;
 }
 
-const CREDIT_KINDS = new Set(["purchase", "staging_purchase", "payout", "refund"]);
+const CREDIT_KINDS = new Set(["purchase", "staging_purchase", "payout", "refund", "referral_credit", "incentive_prize"]);
 
 const TRANSACTION_TITLES: Record<string, string> = {
   purchase: "Coin purchase",
@@ -70,6 +70,8 @@ const TRANSACTION_TITLES: Record<string, string> = {
   notice: "Match result",
   tip: "Tip",
   spectator_bet: "Spectator wager",
+  referral_credit: "Referral bonus",
+  incentive_prize: "Weekly incentive prize",
 };
 
 function requireClient() {
@@ -265,7 +267,12 @@ export async function fetchTransactions(userId: string): Promise<WalletTransacti
     return {
       id: row.id,
       kind: row.kind,
-      title: row.kind === "notice" && row.note ? row.note : TRANSACTION_TITLES[row.kind] ?? "Wallet activity",
+      title:
+        row.kind === "notice" && row.note
+          ? row.note
+          : (row.kind === "referral_credit" || row.kind === "incentive_prize") && row.note
+            ? row.note
+            : TRANSACTION_TITLES[row.kind] ?? "Wallet activity",
       detail: `${when}${money} · ${row.status}`,
       amountPc: Math.abs(row.amount_pc),
       direction: CREDIT_KINDS.has(row.kind) ? "credit" : "debit",
@@ -283,13 +290,20 @@ export async function fetchLeaderboard(
 ): Promise<LeaderboardSnapshot> {
   const weekStart = currentWeekStart();
   if (scope === "friends") {
-    const you = await youRow(userId, 0);
+    const profile = await fetchProfile(userId);
     return {
       seasonLabel: "Friends · This week",
       endsLabel: weekEndsLabel(weekStart),
       podium: [],
       rows: [],
-      you,
+      you: {
+        rank: profile.weeklyRank,
+        name: `${profile.displayName} · You`,
+        xp: profile.weeklyXp,
+        you: true,
+        initial: profile.displayName.charAt(0).toUpperCase(),
+        deltaLabel: profile.rankDeltaLabel,
+      },
       emptyLabel: "Friend rankings are not connected yet.",
     };
   }

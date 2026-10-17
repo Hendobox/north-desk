@@ -3,28 +3,24 @@ export const GAMES = {
     id: "ludo",
     label: "Ludo",
     playersLabel: "2 or 4 players",
-    online: 486,
     maxPlayers: 4,
   },
   chess: {
     id: "chess",
     label: "Chess",
     playersLabel: "2 players",
-    online: 212,
     maxPlayers: 2,
   },
   whot: {
     id: "whot",
     label: "Whot",
     playersLabel: "2 or 4 players",
-    online: 354,
     maxPlayers: 4,
   },
   draft: {
     id: "draft",
     label: "Draft",
     playersLabel: "2 players",
-    online: 196,
     maxPlayers: 2,
   },
 } as const;
