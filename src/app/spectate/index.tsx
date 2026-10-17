@@ -17,7 +17,7 @@ export default function SpectateListScreen() {
       .then((rows) => {
         if (gone) return;
         setTables(rows);
-        setNotice(rows.length === 0 ? "No live funds table right now." : "");
+        setNotice(rows.length === 0 ? "No live table right now." : "");
       })
       .catch(() => {
         if (!gone) setNotice("Live tables could not be loaded.");

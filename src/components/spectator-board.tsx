@@ -216,6 +216,7 @@ function WatchChrome({
   children: ReactNode;
 }) {
   const seconds = endsAt === null ? null : Math.max(0, Math.ceil((endsAt - now) / 1000));
+  const clock = seconds === null ? null : `${String(seconds).padStart(2, "0")}s`;
   return (
     <View className="gap-3">
       <View className="flex-row flex-wrap gap-2">
@@ -236,9 +237,9 @@ function WatchChrome({
       {children}
       <View className="min-h-[62px] justify-center rounded-2xl bg-lime px-4 py-3">
         <Text className="font-display text-[22px] text-lime-ink" numberOfLines={2}>
-          {notice || headline}
+          {clock ?? notice || headline}
         </Text>
-        <Text className="font-body text-[12px] text-lime-ink">{seconds === null ? "Waiting for the clock" : `${String(seconds).padStart(2, "0")}s left`}</Text>
+        <Text className="font-body text-[12px] text-lime-ink">{clock ? notice || headline : ""}</Text>
       </View>
     </View>
   );
