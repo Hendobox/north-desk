@@ -3,6 +3,7 @@ import { Text, View } from "react-native";
 
 import { ChessTable } from "@/components/chess-table";
 import { DraftTable } from "@/components/draft-table";
+import { DieFace } from "@/components/die-face";
 import { LudoTable } from "@/components/ludo-table";
 import { PlayerMark } from "@/components/player-mark";
 import { WhotTable } from "@/components/whot-table";
@@ -110,8 +111,26 @@ function LudoWatch({ roomId, seats, onLive }: WatchProps) {
   }, [report, roomId]);
 
   const turn = board && board.phase !== "won" ? currentSeat(board) : null;
+  const rolling = board?.phase === "awaiting-roll";
+  const line = !board
+    ? "Waiting for the board."
+    : board.phase === "won"
+      ? `${nameFor(board.winner, seats)} takes the table.`
+      : rolling
+        ? `${nameFor(turn, seats)}, turn to roll.`
+        : board.dice
+          ? `${nameFor(turn, seats)} rolled a ${board.dice}.`
+          : `${nameFor(turn, seats)} is moving.`;
   return (
-    <WatchChrome seats={seats} active={turn} notice={notice} endsAt={endsAt} now={now} headline={headline(board?.phase ?? null, turn, seats)}>
+    <WatchChrome
+      seats={seats}
+      active={turn}
+      notice={notice}
+      endsAt={endsAt}
+      now={now}
+      headline={line}
+      die={board?.phase === "awaiting-move" ? board.dice : null}
+    >
       <LudoTable state={board} you="pink" readonly />
     </WatchChrome>
   );
@@ -205,6 +224,7 @@ function WatchChrome({
   endsAt,
   now,
   headline,
+  die = null,
   children,
 }: {
   seats: readonly LiveSeat[];
@@ -213,6 +233,7 @@ function WatchChrome({
   endsAt: number | null;
   now: number;
   headline: string;
+  die?: 1 | 2 | 3 | 4 | 5 | 6 | null;
   children: ReactNode;
 }) {
   const seconds = endsAt === null ? null : Math.max(0, Math.ceil((endsAt - now) / 1000));
@@ -235,11 +256,14 @@ function WatchChrome({
         ))}
       </View>
       {children}
-      <View className="min-h-[62px] justify-center rounded-2xl bg-lime px-4 py-3">
-        <Text className="font-display text-[22px] text-lime-ink" numberOfLines={2}>
-          {clock ?? (notice || headline)}
-        </Text>
-        <Text className="font-body text-[12px] text-lime-ink">{clock ? notice || headline : ""}</Text>
+      <View className="min-h-[62px] flex-row items-center gap-3 rounded-2xl bg-lime px-4 py-3">
+        {die ? <DieFace value={die} size={56} /> : null}
+        <View className="min-w-0 flex-1">
+          <Text className="font-display text-[22px] text-lime-ink" numberOfLines={2}>
+            {clock ?? (notice || headline)}
+          </Text>
+          <Text className="font-body text-[12px] text-lime-ink">{clock ? notice || headline : ""}</Text>
+        </View>
       </View>
     </View>
   );

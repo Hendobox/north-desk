@@ -6,7 +6,7 @@ import { io, type Socket } from "socket.io-client";
 import { applyDelta, currentSeat, type LudoState } from "../src/games/ludo/engine.ts";
 import type { ServerMessage } from "../src/games/ludo/protocol.ts";
 import { startLudoServer } from "./index.ts";
-import { BOT_BEAT_MS, RoomTable, TURN_LIMIT_MS, manualClock, type RoomReply } from "./room.ts";
+import { BOT_BEAT_MS, LUDO_BEAT_MS, RoomTable, TURN_LIMIT_MS, manualClock, type RoomReply } from "./room.ts";
 
 const SIX = () => 0.999;
 const ONE = () => 0;
@@ -117,7 +117,7 @@ describe("turn timer", () => {
     table.join({ roomId: "t-3", playerId: "tobi", seat: "lime" });
     clock.advance(1_000);
     table.away("t-3", "ada");
-    clock.advance(BOT_BEAT_MS - 1);
+    clock.advance(LUDO_BEAT_MS - 1);
     assert.equal(heard.length, 0);
     clock.advance(1);
     assert.equal(heard.length, 1);
@@ -179,7 +179,7 @@ describe("turn timer", () => {
     assert.deepEqual(opened[0].message.seated, ["pink", "lime"]);
     assert.equal(currentSeat(opened[0].message.state), "pink");
     table.roll("b-1", "ada");
-    clock.advance(BOT_BEAT_MS);
+    clock.advance(LUDO_BEAT_MS);
     assert.equal(heard.length, 1);
     assert.equal(heard[0]?.message.type, "delta");
     if (heard[0]?.message.type === "delta") assert.equal(heard[0].message.auto, true);

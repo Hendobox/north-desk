@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { Pressable, Text, View } from "react-native";
+import Svg, { Circle, Polygon, Rect } from "react-native-svg";
 
-import { DECK, SHAPES, effectName, legalFromView, shapeLabel, type Shape, type WhotView } from "@/games/whot/engine";
+import { DECK, SHAPES, effectName, legalFromView, shapeLabel, type CardShape, type Shape, type WhotView } from "@/games/whot/engine";
 import { useResponsive } from "@/lib/layout";
 
 const FACE = {
@@ -53,7 +54,12 @@ export function WhotTable({
       <View className="items-center gap-2 rounded-3xl bg-card px-4 py-5 dark:bg-card-deep">
         <Text className="font-body text-[11px] text-mist">Market · {view?.market ?? "—"}</Text>
         {top ? <CardFace id={view?.top ?? 0} width={cardWidth} height={cardHeight} /> : <View className="rounded-2xl bg-field dark:bg-field-deep" style={{ width: cardWidth, height: cardHeight }} />}
-        {view?.call ? <Text className="font-bold text-[12px] text-lime">Called {shapeLabel(view.call)}</Text> : null}
+        {view?.call ? (
+          <View className="flex-row items-center gap-2">
+            <Text className="font-bold text-[12px] text-lime">Called</Text>
+            <ShapeMark shape={view.call} size={22} ink="#d7f5a4" />
+          </View>
+        ) : null}
       </View>
       <View className="w-full flex-row flex-wrap gap-2">
           {(view?.hand ?? []).map((id) => {
@@ -93,9 +99,9 @@ export function WhotTable({
                 onPlay?.({ card: picked, call: shape });
                 setPicked(null);
               }}
-              className="rounded-full bg-field px-3 py-2 dark:bg-field-deep"
+              className={`h-11 w-11 items-center justify-center rounded-full ${FACE[shape]}`}
             >
-              <Text className="font-bold text-[12px] text-paper">{shapeLabel(shape)}</Text>
+              <ShapeMark shape={shape} size={22} ink={shape === "triangle" || shape === "cross" || shape === "square" ? "#171033" : "#fffdf8"} />
             </Pressable>
           ))}
         </View>
@@ -114,9 +120,9 @@ function CardFace({ id, selected = false, width, height }: { id: number; selecte
   if (!card) return null;
   const caption = effectName(id);
   return (
-    <View className={`items-center justify-center rounded-2xl ${FACE[card.shape]} ${selected ? "border-2 border-lime" : ""}`} style={{ width, height }}>
+    <View className={`items-center justify-center gap-1 rounded-2xl ${FACE[card.shape]} ${selected ? "border-2 border-lime" : ""}`} style={{ width, height }}>
       <Text className={`font-display ${INK[card.shape]}`} style={{ fontSize: Math.max(14, Math.round(width * 0.32)) }}>{card.shape === "whot" ? "WHOT" : card.number}</Text>
-      <Text className={`font-body text-[10px] ${INK[card.shape]}`}>{shapeLabel(card.shape)}</Text>
+      <ShapeMark shape={card.shape} size={Math.max(18, Math.round(width * 0.42))} ink={card.shape === "triangle" || card.shape === "cross" || card.shape === "square" ? "#171033" : "#fffdf8"} />
       {caption ? (
         <Text className={`px-1 text-center font-body text-[9px] ${INK[card.shape]}`} numberOfLines={2}>
           {caption}
@@ -124,4 +130,53 @@ function CardFace({ id, selected = false, width, height }: { id: number; selecte
       ) : null}
     </View>
   );
+}
+
+function ShapeMark({ shape, size, ink }: { shape: CardShape; size: number; ink: string }) {
+  if (shape === "circle") {
+    return (
+      <Svg width={size} height={size} accessibilityLabel="Circle">
+        <Circle cx={size / 2} cy={size / 2} r={size * 0.36} fill="none" stroke={ink} strokeWidth={Math.max(2, size * 0.12)} />
+      </Svg>
+    );
+  }
+  if (shape === "triangle") {
+    const points = `${size / 2},${size * 0.12} ${size * 0.9},${size * 0.88} ${size * 0.1},${size * 0.88}`;
+    return (
+      <Svg width={size} height={size} accessibilityLabel="Triangle">
+        <Polygon points={points} fill="none" stroke={ink} strokeWidth={Math.max(2, size * 0.1)} strokeLinejoin="round" />
+      </Svg>
+    );
+  }
+  if (shape === "square") {
+    const inset = size * 0.18;
+    return (
+      <Svg width={size} height={size} accessibilityLabel="Square">
+        <Rect x={inset} y={inset} width={size - inset * 2} height={size - inset * 2} fill="none" stroke={ink} strokeWidth={Math.max(2, size * 0.1)} rx={size * 0.06} />
+      </Svg>
+    );
+  }
+  if (shape === "cross") {
+    const arm = size * 0.18;
+    const mid = size / 2;
+    return (
+      <Svg width={size} height={size} accessibilityLabel="Cross">
+        <Rect x={mid - arm / 2} y={size * 0.12} width={arm} height={size * 0.76} fill={ink} rx={arm / 3} />
+        <Rect x={size * 0.12} y={mid - arm / 2} width={size * 0.76} height={arm} fill={ink} rx={arm / 3} />
+      </Svg>
+    );
+  }
+  if (shape === "star") {
+    const points = Array.from({ length: 10 }, (_, index) => {
+      const radius = index % 2 === 0 ? size * 0.42 : size * 0.18;
+      const angle = -Math.PI / 2 + index * (Math.PI / 5);
+      return `${size / 2 + radius * Math.cos(angle)},${size / 2 + radius * Math.sin(angle)}`;
+    }).join(" ");
+    return (
+      <Svg width={size} height={size} accessibilityLabel="Star">
+        <Polygon points={points} fill={ink} />
+      </Svg>
+    );
+  }
+  return <View style={{ height: size * 0.15 }} />;
 }

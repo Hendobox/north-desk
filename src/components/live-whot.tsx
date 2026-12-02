@@ -9,7 +9,7 @@ import { TableSocial } from "@/components/table-social";
 import type { TableChannel } from "@/services/table-channel";
 import { WhotTable } from "@/components/whot-table";
 import { seatLabel, type FundsPlay } from "@/games/queue/protocol";
-import { seatsForCount, shapeLabel, type Seat, type WhotView } from "@/games/whot/engine";
+import { seatsForCount, type Seat, type WhotView } from "@/games/whot/engine";
 import { summarizeStake } from "@/lib/games";
 import { useAuth } from "@/providers/auth-provider";
 import { connectWhot, type WhotClient } from "@/services/whot-socket";
@@ -78,7 +78,7 @@ export function LiveWhot({ youName, playerCount, funds }: { youName: string; pla
         : yours && view.pending
           ? `Play a ${view.pending.defend} or pick ${view.pending.amount}.`
           : yours && view.call
-            ? `Play ${shapeLabel(view.call)}.`
+            ? "Play the called shape."
             : yours
               ? `${youName}, play.`
               : funds

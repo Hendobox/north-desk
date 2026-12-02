@@ -16,6 +16,8 @@ import type { TableResult } from "./result.ts";
 
 export const TURN_LIMIT_MS = 20_000;
 export const BOT_BEAT_MS = 700;
+/** Long enough to read whose turn it is, then the face that came up, before the token moves. */
+export const LUDO_BEAT_MS = 2_200;
 
 export interface Clock {
   schedule(delayMs: number, run: () => void): () => void;
@@ -253,7 +255,7 @@ export class RoomTable {
     }
     const seat = currentSeat(room.state);
     const claim = room.claims.find((item) => item.seat === seat);
-    const delay = claim && room.auto.has(claim.playerId) ? BOT_BEAT_MS : TURN_LIMIT_MS;
+    const delay = claim && room.auto.has(claim.playerId) ? LUDO_BEAT_MS : TURN_LIMIT_MS;
     room.turnEndsAt = Date.now() + delay;
     const cancel = this.clock.schedule(delay, () => this.botAct(room.id));
     this.timers.set(room.id, cancel);

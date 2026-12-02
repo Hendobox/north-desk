@@ -1,9 +1,9 @@
 import { router } from "expo-router";
-import { Dice5 } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 
 import { AppHeader } from "@/components/app-header";
+import { DieFace } from "@/components/die-face";
 import { LudoTable } from "@/components/ludo-table";
 import { PlayerMark } from "@/components/player-mark";
 import { Screen } from "@/components/screen";
@@ -39,7 +39,8 @@ export function LiveLudo({ youName, playerCount, funds }: { youName: string; pla
   const clientRef = useRef<LudoClient | null>(null);
   const [board, setBoard] = useState<LudoState | null>(null);
   const [endsAt, setEndsAt] = useState<number | null>(null);
-  const [face, setFace] = useState<Dice | null>(null);
+  const [reveal, setReveal] = useState<{ seat: Seat; dice: Dice; until: number } | null>(null);
+  const [spin, setSpin] = useState<Dice | null>(null);
   const [notice, setNotice] = useState("Opening the table…");
   const [covering, setCovering] = useState(false);
   const [tick, setTick] = useState(0);
@@ -59,7 +60,9 @@ export function LiveLudo({ youName, playerCount, funds }: { youName: string; pla
       if (message.type === "delta") {
         setCovering(message.auto);
         const rolled = message.events.find((event) => event.type === "rolled");
-        if (rolled && rolled.type === "rolled") setFace(rolled.dice);
+        if (rolled && rolled.type === "rolled") {
+          setReveal({ seat: rolled.seat, dice: rolled.dice, until: Date.now() + 2_800 });
+        }
         if (message.events.some((event) => event.type === "won")) setNotice("");
       }
     });
@@ -84,10 +87,26 @@ export function LiveLudo({ youName, playerCount, funds }: { youName: string; pla
     };
   }, [funds, mySeat, playerCount, playerId, roomId, seats]);
 
+  useEffect(() => {
+    if (!reveal) return;
+    setSpin(1);
+    const started = Date.now();
+    const spinning = setInterval(() => {
+      setSpin((value) => (((value ?? 1) % 6) + 1) as Dice);
+      if (Date.now() - started >= 700) {
+        clearInterval(spinning);
+        setSpin(null);
+      }
+    }, 110);
+    return () => clearInterval(spinning);
+  }, [reveal]);
+
   const seat = board ? currentSeat(board) : null;
   const yours = seat === mySeat;
   const seconds = endsAt === null ? null : Math.max(0, Math.ceil((endsAt - Date.now() - tick + tick) / 1000));
   const winner = board?.winner;
+  const showing = reveal !== null && Date.now() < reveal.until;
+  const rolledBy = reveal ? who(reveal.seat) : "";
   const headline = !board
     ? "Opening the table…"
     : board.phase === "won" && notice
@@ -98,13 +117,28 @@ export function LiveLudo({ youName, playerCount, funds }: { youName: string; pla
           : funds
             ? `${seatLabel(winner ?? "", mySeat, youName, funds.players)} takes the table.`
             : "The bot takes the table."
-      : yours && board.phase === "awaiting-roll"
-        ? `${youName}, roll.`
-        : yours
-          ? "Tap one of your tokens."
-          : "The bot is playing.";
+      : showing && spin
+        ? `${rolledBy} is rolling.`
+        : showing && board.phase === "awaiting-move" && yours
+          ? `${youName}, you rolled a ${reveal?.dice}. Tap a token.`
+          : showing
+            ? `${rolledBy} rolled a ${reveal?.dice}.`
+            : yours && board.phase === "awaiting-roll"
+              ? `${youName}, your turn to roll.`
+              : board.phase === "awaiting-roll"
+                ? `${who(seat)}, turn to roll.`
+                : yours
+                  ? "Tap one of your tokens."
+                  : `${who(seat)} is moving.`;
   const detail = seconds === null ? (funds ? `${funds.stakePc} PC in the pot` : "Play for fun") : `${String(seconds).padStart(2, "0")}s left`;
   const pot = funds ? `${summarizeStake(funds.stakePc, funds.playerCount).winnerReceives} PC` : "No stake";
+  const die = spin ?? (showing || board?.phase === "awaiting-move" ? reveal?.dice ?? board?.dice ?? null : null);
+
+  function who(color: Seat | null) {
+    if (!color) return "A player";
+    if (color === mySeat) return youName;
+    return funds?.players?.find((player) => player.seat === color)?.name ?? seatName(color);
+  }
 
   return (
     <Screen scroll={landscape || height < 820} header={<AppHeader eyebrow={funds ? "Funds table" : "Fun table"} title="Ludo" showBack gameId="ludo" />}>
@@ -130,28 +164,23 @@ export function LiveLudo({ youName, playerCount, funds }: { youName: string; pla
           </View>
         ))}
       </View>
-      <LudoTable state={board} you={mySeat} onMove={(token) => clientRef.current?.move(token)} />
-      <View className="min-h-[62px] flex-row items-center gap-3 rounded-2xl bg-lime px-4 py-3">
+      <View className="min-h-[92px] flex-row items-center gap-3 rounded-2xl bg-lime px-4 py-3">
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={yours && board?.phase === "awaiting-roll" ? "Roll the dice" : "Dice"}
+          disabled={!yours || board?.phase !== "awaiting-roll"}
+          onPress={() => clientRef.current?.roll()}
+        >
+          <DieFace value={die} size={76} />
+        </Pressable>
         <View className="min-w-0 flex-1">
           <Text className="font-display text-[22px] text-lime-ink" numberOfLines={4}>
             {headline}
           </Text>
           <Text className="font-body text-[11px] text-lime-ink">{detail}</Text>
         </View>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Roll the dice"
-          disabled={!yours || board?.phase !== "awaiting-roll"}
-          onPress={() => clientRef.current?.roll()}
-          className="h-11 w-11 items-center justify-center rounded-xl bg-white"
-        >
-          {face && board?.phase === "awaiting-move" ? (
-            <Text className="font-display text-[22px] text-lime-ink">{face}</Text>
-          ) : (
-            <Dice5 color="#193016" size={30} />
-          )}
-        </Pressable>
       </View>
+      <LudoTable state={board} you={mySeat} onMove={(token) => clientRef.current?.move(token)} />
       {funds && covering ? <Text className="font-body text-[12px] text-gold">A bot is covering a disconnected seat.</Text> : null}
       <TableSocial channel={channel} youId={userId} youName={youName} fallback={funds?.players ?? []} />
       {notice ? <Text className="font-body text-[12px] text-gold">{notice}</Text> : null}
